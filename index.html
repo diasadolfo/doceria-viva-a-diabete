@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doceria Viva a Diabete</title>
+<meta name="claude:search" content="Aplicativo para quem vende doces: cadastro de clientes, cadastro de receitas com ingredientes, custo, rendimento e preço de venda, e registro de vendas dos doces de cada receita com total, lucro e o que está a receber. Visual rosa morango com chocolate, abas de clientes, receitas e vendas, parecido com um caderno de confeitaria ou CRM simples.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c100d);--ink:light-dark(#3a1f1b,#fbe9ee);--soft:light-dark(#fdeef3,#2b1915);--line:light-dark(#f3c9d7,#4a2b25);--pink:#e0457b;--choc:#3a1f1b;--lemon:#ffd23f;--mute:light-dark(#7a5a55,#c9a8a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pink);color:#fff;padding:24px 0 0}
+.top{display:flex;align-items:center;gap:14px}
+.top svg{flex:none;width:60px;height:60px}
+header h1{font-size:clamp(30px,7vw,46px)}
+header p{margin:4px 0 0;opacity:.92}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:20px 0 0}
+.stat{background:rgba(255,255,255,.16);border-radius:16px;padding:10px 14px}
+.stat b{display:block;font-family:Fredoka,sans-serif;font-size:clamp(22px,5.5vw,32px);line-height:1.15}
+.stat span{font-size:14px}
+.stat.due{background:var(--lemon);color:var(--choc)}
+.tabs{display:flex;gap:6px;margin-top:18px}
+.tab{flex:1;background:rgba(255,255,255,.18);color:#fff;border-radius:14px 14px 0 0;min-height:50px;font-family:Fredoka,sans-serif;font-weight:500;font-size:18px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--pink)}
+#status{font-size:13px;color:var(--mute);margin:10px 0 0}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#3a1f1b"/><circle cx="32" cy="34" r="22" fill="none" stroke="#fff" stroke-width="3"/><g fill="#ffd23f"><rect x="20" y="20" width="6" height="3" rx="1.5" transform="rotate(30 23 21)"/><rect x="36" y="18" width="6" height="3" rx="1.5" transform="rotate(-20 39 19)"/><rect x="28" y="38" width="6" height="3" rx="1.5" transform="rotate(60 31 39)"/></g><g fill="#fff"><rect x="40" y="34" width="6" height="3" rx="1.5" transform="rotate(10 43 35)"/><rect x="18" y="38" width="6" height="3" rx="1.5" transform="rotate(-40 21 39)"/></g><g fill="#e0457b"><rect x="30" y="26" width="6" height="3" rx="1.5"/><rect x="22" y="46" width="6" height="3" rx="1.5" transform="rotate(20 25 47)"/><rect x="38" y="46" width="6" height="3" rx="1.5" transform="rotate(-30 41 47)"/></g><path d="M18 12 Q32 2 46 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Doceria Viva a Diabete</h1>
+        <p>Clientes, receitas e vendas num lugar só.</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sMes">R$ 0</b><span>vendido este mês</span></div>
+      <div class="stat"><b id="sLucro">R$ 0</b><span>lucro estimado no mês</span></div>
+      <div class="stat due"><b id="sDue">R$ 0</b><span>a receber</span></div>
+      <div class="stat"><b id="sTotal">0</b><span>clientes · <span id="sBday">0</span> aniversariam no mês</span></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" type="button" data-tab="clientes" aria-selected="true">Clientes</button>
+      <button class="tab" role="tab" type="button" data-tab="receitas" aria-selected="false">Receitas</button>
+      <button class="tab" role="tab" type="button" data-tab="vendas" aria-selected="false">Vendas</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.bar input{flex:1 1 220px;height:48px;border:2px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.primary{background:light-dark(var(--choc),var(--lemon));color:light-dark(#fff,var(--choc))}
+:root[data-theme=light] .primary{background:var(--choc);color:#fff}
+:root[data-theme=dark] .primary{background:var(--lemon);color:var(--choc)}
+.pinkbtn{background:var(--pink);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{background:var(--soft);color:var(--ink);border:2px solid transparent;min-height:40px;border-radius:999px;font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--pink);background:var(--pink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;padding-bottom:40px}
+.card{border:2px solid var(--line);border-radius:18px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:22px;display:flex;justify-content:space-between;gap:8px;align-items:start}
+.badge{font-family:Nunito,sans-serif;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.badge.due{background:var(--lemon);color:var(--choc)}
+.badge.ok{background:var(--soft);color:var(--mute)}
+.badge.pk{background:var(--pink);color:#fff}
+.meta{font-size:15px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.meta a{color:var(--pink);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;background:var(--soft);border-radius:8px;padding:2px 8px}
+.tag.r{background:var(--pink);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ghost{background:var(--soft);color:var(--ink)}
+details{border-top:1px dashed var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.ord{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--soft);font-size:15px}
+.ord .t{flex:1}
+.ord small{color:var(--mute);display:block}
+.ord button{min-height:36px;padding:0 10px;font-size:14px}
+.paid{background:var(--soft);color:var(--mute)}
+.unpaid{background:var(--lemon);color:var(--choc)}
+.empty{grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--mute);background:var(--soft);border-radius:18px}
+.empty h3{color:var(--ink);font-size:24px;margin-bottom:6px;display:block}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);border-radius:12px;padding:10px}
+.nums div{font-size:13px;color:var(--mute)}
+.nums b{display:block;font-size:17px;color:var(--ink)}
+.nums .good b{color:var(--pink)}
+.ing{margin:4px 0 0;padding-left:18px;font-size:15px}
+.prep{white-space:pre-wrap;font-size:15px;margin:6px 0 0}
+[hidden]{display:none!important}
+</style>
+<main class="wrap">
+  <p id="status">Carregando…</p>
+
+  <section id="v-clientes">
+    <div class="bar">
+      <input id="q" type="search" placeholder="Buscar por nome, telefone, bairro ou doce" aria-label="Buscar clientes">
+      <button class="primary" id="addBtn" type="button">+ Novo cliente</button>
+    </div>
+    <div class="chips" role="group" aria-label="Filtros de clientes">
+      <button class="chip" type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button class="chip" type="button" data-f="devendo" aria-pressed="false">A receber</button>
+      <button class="chip" type="button" data-f="aniver" aria-pressed="false">Aniversário este mês</button>
+      <button class="chip" type="button" data-f="restricao" aria-pressed="false">Com restrição</button>
+    </div>
+    <div class="grid" id="list" aria-live="polite"></div>
+  </section>
+
+  <section id="v-receitas" hidden>
+    <div class="bar">
+      <input id="qr" type="search" placeholder="Buscar receita ou ingrediente" aria-label="Buscar receitas">
+      <button class="primary" id="addRec" type="button">+ Nova receita</button>
+    </div>
+    <div class="grid" id="recList"></div>
+  </section>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:14px}
+.sum div{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:14px;color:var(--mute)}
+.sum b{display:block;font-family:Fredoka,sans-serif;font-size:24px;color:var(--ink);font-weight:600}
+.top5{background:var(--soft);border-radius:16px;padding:14px;margin-bottom:16px}
+.top5 h3{font-size:19px;margin-bottom:8px}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:15px;padding:3px 0}
+.brow .tr{background:var(--bg);border-radius:6px;height:14px;overflow:hidden}
+.brow .fl{height:100%;background:var(--pink);border-radius:6px}
+.brow span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sale{border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.sale .who{font-weight:700}
+.sale small{color:var(--mute);display:block;font-size:14px}
+.sale .tot{font-family:Fredoka,sans-serif;font-size:22px;text-align:right}
+.sale .acts{grid-column:1/-1;margin-top:2px}
+.sale .acts button{min-height:38px;font-size:14px}
+#venList{display:grid;gap:10px;padding-bottom:40px}
+</style>
+  <section id="v-vendas" hidden>
+    <div class="bar">
+      <input id="qv" type="search" placeholder="Buscar cliente ou doce" aria-label="Buscar vendas">
+      <button class="primary" id="addVen" type="button">+ Nova venda</button>
+    </div>
+    <div class="chips" role="group" aria-label="Filtros de vendas">
+      <button class="chip" type="button" data-v="mes" aria-pressed="true">Este mês</button>
+      <button class="chip" type="button" data-v="aberto" aria-pressed="false">A receber</button>
+      <button class="chip" type="button" data-v="todas" aria-pressed="false">Todas</button>
+    </div>
+    <div class="sum" id="venSum"></div>
+    <div class="top5" id="top5"></div>
+    <div id="venList"></div>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:20px;padding:0;width:min(600px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(40,15,20,.55)}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h2{font-size:28px;color:var(--pink)}
+label{display:grid;gap:4px;font-weight:700;font-size:15px}
+label input,label select,label textarea,.irow input,.irow select{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);font-weight:400;width:100%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:6px 10px;font-weight:600;min-height:40px}
+.checks input{width:20px;height:20px;accent-color:var(--pink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.danger{background:transparent;color:var(--pink);margin-right:auto}
+.lbl{font-weight:700;font-size:15px}
+.irows{display:grid;gap:8px}
+.irow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:center}
+.irow.s{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,1fr) 44px}
+.irow .x{background:var(--soft);color:var(--ink);padding:0;min-height:44px}
+.ihead{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;font-size:13px;color:var(--mute)}
+.ihead.s{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,1fr) 44px}
+.add{justify-self:start;background:var(--soft);color:var(--pink)}
+.calc{background:var(--soft);border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;font-size:13px;color:var(--mute)}
+.calc b{display:block;font-size:19px;color:var(--ink);font-family:Fredoka,sans-serif;font-weight:600}
+.calc .hl b{color:var(--pink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--choc);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 32px);z-index:9}
+.toast.on{opacity:1}
+</style>
+<dialog id="cliDlg">
+  <form id="cliForm" method="dialog">
+    <h2 id="cliTitle">Novo cliente</h2>
+    <label>Nome*<input name="nome" required autocomplete="off"></label>
+    <div class="two">
+      <label>WhatsApp / telefone<input name="tel" inputmode="tel" placeholder="(11) 98888-7777"></label>
+      <label>Aniversário<input name="aniver" type="date"></label>
+    </div>
+    <div class="two">
+      <label>Endereço<input name="end" placeholder="Rua, número"></label>
+      <label>Bairro<input name="bairro"></label>
+    </div>
+    <label>Doces preferidos<input name="fav" placeholder="Brigadeiro, bolo de pote, trufa…"></label>
+    <div>
+      <div class="lbl" style="margin-bottom:6px">Restrições</div>
+      <div class="checks" id="restr"></div>
+    </div>
+    <label>Como conheceu<select name="origem"><option value="">—</option><option>Indicação</option><option>Instagram</option><option>WhatsApp</option><option>Feira / evento</option><option>Trabalho / escola</option><option>Outro</option></select></label>
+    <label>Observações<textarea name="obs" rows="2"></textarea></label>
+    <div class="row">
+      <button type="button" class="danger" id="delBtn" hidden>Excluir</button>
+      <button type="button" class="ghost" data-close>Cancelar</button>
+      <button type="submit" class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="recDlg">
+  <form id="recForm" method="dialog">
+    <h2 id="recTitle">Nova receita</h2>
+    <label>Nome do doce*<input name="nome" required autocomplete="off" placeholder="Brigadeiro gourmet"></label>
+    <div class="two">
+      <label>Categoria<select name="cat"><option>Docinho</option><option>Bolo</option><option>Bolo de pote</option><option>Torta</option><option>Trufa / bombom</option><option>Brownie / cookie</option><option>Sobremesa</option><option>Outro</option></select></label>
+      <label>Tempo de preparo<input name="tempo" placeholder="1h30"></label>
+    </div>
+    <div class="two">
+      <label>Rende (quantidade)*<input name="rend" required inputmode="decimal" placeholder="40"></label>
+      <label>Unidade<input name="unid" placeholder="unidades" list="unids"></label>
+    </div>
+    <datalist id="unids"><option>unidades</option><option>fatias</option><option>potes</option><option>kg</option><option>caixas</option></datalist>
+    <div class="lbl">Ingredientes</div>
+    <div class="ihead"><span>Ingrediente</span><span>Quantidade</span><span>Custo R$</span><span></span></div>
+    <div class="irows" id="ingRows"></div>
+    <button type="button" class="add" id="addIng">+ Ingrediente</button>
+    <label>Embalagem e outros custos por receita (R$)<input name="extra" inputmode="decimal" placeholder="Forminhas, caixa, gás…"></label>
+    <label>Preço de venda por unidade (R$)*<input name="preco" required inputmode="decimal" placeholder="3,50"></label>
+    <div class="calc" id="recCalc"></div>
+    <label>Modo de preparo<textarea name="preparo" rows="4"></textarea></label>
+    <div class="row">
+      <button type="button" class="danger" id="delRec" hidden>Excluir</button>
+      <button type="button" class="ghost" data-close>Cancelar</button>
+      <button type="submit" class="primary">Salvar receita</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="venDlg">
+  <form id="venForm" method="dialog">
+    <h2 id="venTitle">Nova venda</h2>
+    <div class="two">
+      <label>Cliente<select name="cli" id="venCli"></select></label>
+      <label>Data<input name="data" type="date"></label>
+    </div>
+    <div class="lbl">Doces vendidos</div>
+    <div class="ihead s"><span>Doce (receita)</span><span>Qtd</span><span>Preço un. R$</span><span></span></div>
+    <div class="irows" id="venRows"></div>
+    <button type="button" class="add" id="addItem">+ Outro doce</button>
+    <div class="calc" id="venCalc"></div>
+    <div class="checks"><label><input type="checkbox" name="pago"> Já está pago</label></div>
+    <label>Observação<input name="obs" placeholder="Entrega sábado, retirar no local…"></label>
+    <div class="row">
+      <button type="button" class="danger" id="delVen" hidden>Excluir</button>
+      <button type="button" class="ghost" data-close>Cancelar</button>
+      <button type="submit" class="primary">Salvar venda</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="askDlg">
+  <form method="dialog" style="gap:16px">
+    <h2 style="font-size:24px">Tem certeza?</h2>
+    <p id="askMsg" style="margin:0"></p>
+    <div class="row">
+      <button value="no" class="ghost">Cancelar</button>
+      <button value="yes" class="primary">Sim, excluir</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const RESTR=['Sem lactose','Sem glúten','Sem açúcar / diet','Vegano','Alergia a amendoim','Alergia a nozes'];
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=n=>(Number(n)||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const thisMonth=()=>today().slice(0,7);
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+(y?'/'+y:'')};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+const digits=s=>String(s||'').replace(/\D/g,'');
+const parseNum=s=>{s=String(s??'').trim().replace(/[^\d,.-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Math.round((parseFloat(s)||0)*100)/100};
+const money=n=>n?String(n).replace('.',','):'';
+
+const data={clientes:new Map(),receitas:new Map(),vendas:new Map()};
+let tab='clientes',cFilter='todos',vFilter='mes';
+let db=null,live=false;
+let editCli=null,editRec=null,editVen=null;
+const openSet=new Set();
+
+$('#restr').innerHTML=RESTR.map((r,i)=>`<label><input type="checkbox" name="restr" value="${esc(r)}" id="r${i}"> ${esc(r)}</label>`).join('');
+
+const toast=msg=>{const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* ---------- cálculos ---------- */
+function recCost(r){const ing=(r.ingr||[]).reduce((a,i)=>a+(Number(i.c)||0),0)+(Number(r.extra)||0);const rend=Number(r.rend)||0;return{total:ing,unit:rend?ing/rend:0}}
+function recProfit(r){const {unit}=recCost(r);const p=Number(r.preco)||0;return{lucro:p-unit,margem:p?(p-unit)/p*100:0}}
+// vendas antigas (pedidos dentro do cliente) entram como vendas simples
+function allSales(){
+  const out=[...data.vendas.values()];
+  for(const c of data.clientes.values())for(const p of (c.pedidos||[]))
+    out.push({id:p.id,legacy:true,clienteId:c.id,clienteNome:c.nome,data:p.data,pago:p.pago,itens:[{nome:p.itens,qtd:1,preco:Number(p.valor)||0,custo:0}],total:Number(p.valor)||0});
+  return out;
+}
+const saleTotal=v=>(v.itens||[]).reduce((a,i)=>a+(Number(i.qtd)||0)*(Number(i.preco)||0),0);
+const saleCost=v=>(v.itens||[]).reduce((a,i)=>a+(Number(i.qtd)||0)*(Number(i.custo)||0),0);
+const salesOf=id=>allSales().filter(v=>v.clienteId===id);
+const due=c=>salesOf(c.id).filter(v=>!v.pago).reduce((a,v)=>a+saleTotal(v),0);
+const spent=c=>salesOf(c.id).reduce((a,v)=>a+saleTotal(v),0);
+const bdayMonth=c=>c.aniver&&Number(c.aniver.split('-')[1])===new Date().getMonth()+1;
+const cliName=v=>(v.clienteId&&data.clientes.get(v.clienteId)?.nome)||v.clienteNome||'Venda avulsa';
+function waLink(tel){let d=digits(tel);if(!d)return'';if(d.length<=11)d='55'+d;return 'https://wa.me/'+d}
+
+/* ---------- render ---------- */
+function renderStats(){
+  const sales=allSales(),m=thisMonth();
+  const ms=sales.filter(v=>String(v.data).startsWith(m));
+  $('#sMes').textContent=brl(ms.reduce((a,v)=>a+saleTotal(v),0));
+  $('#sLucro').textContent=brl(ms.reduce((a,v)=>a+saleTotal(v)-saleCost(v),0));
+  $('#sDue').textContent=brl(sales.filter(v=>!v.pago).reduce((a,v)=>a+saleTotal(v),0));
+  const cs=[...data.clientes.values()];
+  $('#sTotal').textContent=cs.length;$('#sBday').textContent=cs.filter(bdayMonth).length;
+}
+function render(){renderStats();if(tab==='clientes')renderClients();else if(tab==='receitas')renderRecipes();else renderSales()}
+
+function saleLine(v){
+  const items=(v.itens||[]).map(i=>(v.legacy?'':num(i.qtd)+'× ')+i.nome).join(', ');
+  return `<div class="ord" data-s="${esc(v.id)}" data-legacy="${v.legacy?1:''}" data-c="${esc(v.clienteId||'')}"><div class="t">${esc(items)}<small>${esc(fmtDate(v.data))} · ${brl(saleTotal(v))}</small></div>
+    <button type="button" class="${v.pago?'paid':'unpaid'}" data-act="toggle">${v.pago?'Pago':'Marcar pago'}</button></div>`;
+}
+
+function renderClients(){
+  const all=[...data.clientes.values()];
+  const q=$('#q').value.trim().toLowerCase();
+  const list=all.filter(c=>{
+    if(cFilter==='devendo'&&!(due(c)>0))return false;
+    if(cFilter==='aniver'&&!bdayMonth(c))return false;
+    if(cFilter==='restricao'&&!(c.restr||[]).length)return false;
+    if(!q)return true;
+    return [c.nome,c.tel,c.bairro,c.end,c.fav,c.obs,(c.restr||[]).join(' ')].join(' ').toLowerCase().includes(q)||(digits(q)&&digits(c.tel).includes(digits(q)));
+  }).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  if(!list.length){
+    $('#list').innerHTML=all.length?`<div class="empty"><h3>Nenhum cliente encontrado</h3>Tente outra busca ou outro filtro.</div>`
+      :`<div class="empty"><h3>Nenhum cliente ainda</h3>Toque em <b>+ Novo cliente</b> para cadastrar o primeiro.</div>`;
+    return;
+  }
+  $('#list').innerHTML=list.map(c=>{
+    const d=due(c),wa=waLink(c.tel);
+    const sales=salesOf(c.id).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+    return `<article class="card" data-id="${esc(c.id)}">
+      <h3><span>${esc(c.nome)}</span>${d>0?`<span class="badge due">deve ${brl(d)}</span>`:sales.length?`<span class="badge ok">em dia</span>`:''}</h3>
+      <div class="meta">
+        ${c.tel?`<span>${wa?`<a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a> · `:''}${esc(c.tel)}</span>`:''}
+        ${c.end||c.bairro?`<span>${esc([c.end,c.bairro].filter(Boolean).join(' — '))}</span>`:''}
+        ${c.aniver?`<span>Aniversário: ${esc(fmtDate(c.aniver).slice(0,5))}${bdayMonth(c)?' · este mês!':''}</span>`:''}
+        ${c.origem?`<span>Conheceu por: ${esc(c.origem)}</span>`:''}
+      </div>
+      ${(c.fav||(c.restr||[]).length)?`<div class="tags">${(c.restr||[]).map(r=>`<span class="tag r">${esc(r)}</span>`).join('')}${c.fav?String(c.fav).split(',').map(s=>s.trim()).filter(Boolean).map(s=>`<span class="tag">${esc(s)}</span>`).join(''):''}</div>`:''}
+      ${c.obs?`<div style="font-size:15px">${esc(c.obs)}</div>`:''}
+      <details data-k="c-${esc(c.id)}"><summary>Compras (${sales.length}) · total ${brl(spent(c))}</summary>
+        ${sales.length?sales.map(saleLine).join(''):'<p style="margin:6px 0;color:var(--mute);font-size:15px">Nenhuma compra registrada.</p>'}
+      </details>
+      <div class="acts">
+        <button type="button" class="primary" data-act="sell">+ Venda</button>
+        <button type="button" class="ghost" data-act="edit">Editar</button>
+        ${c.tel?`<button type="button" class="ghost" data-act="copy">Copiar telefone</button>`:''}
+      </div>
+    </article>`}).join('');
+  restoreOpen();
+}
+
+function renderRecipes(){
+  const all=[...data.receitas.values()];
+  const q=$('#qr').value.trim().toLowerCase();
+  const list=all.filter(r=>!q||[r.nome,r.cat,(r.ingr||[]).map(i=>i.n).join(' ')].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  if(!list.length){
+    $('#recList').innerHTML=all.length?`<div class="empty"><h3>Nenhuma receita encontrada</h3>Tente outra busca.</div>`
+      :`<div class="empty"><h3>Nenhuma receita ainda</h3>Toque em <b>+ Nova receita</b> e coloque os ingredientes com o custo de cada um. O app calcula quanto custa cada doce e o seu lucro.</div>`;
+    return;
+  }
+  const m=thisMonth();
+  const soldMonth=id=>[...data.vendas.values()].filter(v=>String(v.data).startsWith(m)).reduce((a,v)=>a+(v.itens||[]).filter(i=>i.rid===id).reduce((s,i)=>s+(Number(i.qtd)||0),0),0);
+  $('#recList').innerHTML=list.map(r=>{
+    const c=recCost(r),p=recProfit(r),sm=soldMonth(r.id);
+    return `<article class="card" data-rid="${esc(r.id)}">
+      <h3><span>${esc(r.nome)}</span><span class="badge pk">${brl(r.preco)}/${esc(unitShort(r))}</span></h3>
+      <div class="meta"><span>${esc(r.cat||'')}${r.cat?' · ':''}rende ${esc(num(r.rend))} ${esc(r.unid||'unidades')}${r.tempo?' · '+esc(r.tempo):''}</span>
+        ${sm?`<span>Vendidos este mês: <b style="color:var(--ink)">${esc(num(sm))}</b></span>`:''}</div>
+      <div class="nums">
+        <div>Custo da receita<b>${brl(c.total)}</b></div>
+        <div>Custo por ${esc(unitShort(r))}<b>${brl(c.unit)}</b></div>
+        <div class="good">Lucro por ${esc(unitShort(r))}<b>${brl(p.lucro)} <small style="font-size:13px">(${Math.round(p.margem)}%)</small></b></div>
+      </div>
+      ${(r.ingr||[]).length||r.preparo?`<details data-k="r-${esc(r.id)}"><summary>Ingredientes e preparo</summary>
+        ${(r.ingr||[]).length?`<ul class="ing">${r.ingr.map(i=>`<li>${esc(i.n)}${i.q?' — '+esc(i.q):''}${i.c?` <span style="color:var(--mute)">(${brl(i.c)})</span>`:''}</li>`).join('')}${r.extra?`<li>Embalagem e outros <span style="color:var(--mute)">(${brl(r.extra)})</span></li>`:''}</ul>`:''}
+        ${r.preparo?`<p class="prep">${esc(r.preparo)}</p>`:''}
+      </details>`:''}
+      <div class="acts">
+        <button type="button" class="primary" data-act="sellrec">Vender</button>
+        <button type="button" class="ghost" data-act="editrec">Editar</button>
+      </div>
+    </article>`}).join('');
+  restoreOpen();
+}
+function unitShort(r){const u=String(r.unid||'unidades').trim().toLowerCase();return({unidades:'un.',unidade:'un.',fatias:'fatia',potes:'pote',caixas:'caixa'})[u]||u}
+
+function renderSales(){
+  const m=thisMonth(),q=$('#qv').value.trim().toLowerCase();
+  let list=allSales();
+  if(vFilter==='mes')list=list.filter(v=>String(v.data).startsWith(m));
+  if(vFilter==='aberto')list=list.filter(v=>!v.pago);
+  const tot=list.reduce((a,v)=>a+saleTotal(v),0),cost=list.reduce((a,v)=>a+saleCost(v),0),open=list.filter(v=>!v.pago).reduce((a,v)=>a+saleTotal(v),0);
+  $('#venSum').innerHTML=`<div>Vendido<b>${brl(tot)}</b></div><div>Custo dos doces<b>${brl(cost)}</b></div><div>Lucro estimado<b style="color:var(--pink)">${brl(tot-cost)}</b></div><div>A receber<b>${brl(open)}</b></div>`;
+  const by=new Map();
+  for(const v of list)for(const i of (v.itens||[]))if(!v.legacy){const k=i.nome;by.set(k,(by.get(k)||0)+(Number(i.qtd)||0)*(Number(i.preco)||0))}
+  const top=[...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5),mx=top[0]?.[1]||1;
+  $('#top5').hidden=!top.length;
+  $('#top5').innerHTML=`<h3>Doces que mais venderam${vFilter==='mes'?' no mês':''}</h3>`+top.map(([n,v])=>`<div class="brow"><span>${esc(n)}</span><div class="tr"><div class="fl" style="width:${(v/mx*100).toFixed(1)}%"></div></div><span>${brl(v)}</span></div>`).join('');
+  if(q)list=list.filter(v=>[cliName(v),(v.itens||[]).map(i=>i.nome).join(' '),v.obs].join(' ').toLowerCase().includes(q));
+  list.sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  if(!list.length){
+    $('#venList').innerHTML=`<div class="empty"><h3>Nenhuma venda ${vFilter==='mes'?'neste mês':vFilter==='aberto'?'a receber':'ainda'}</h3>${data.receitas.size?'Toque em <b>+ Nova venda</b> para registrar.':'Cadastre primeiro uma receita na aba <b>Receitas</b>, depois registre a venda.'}</div>`;
+    return;
+  }
+  $('#venList').innerHTML=list.map(v=>`<div class="sale" data-s="${esc(v.id)}" data-legacy="${v.legacy?1:''}" data-c="${esc(v.clienteId||'')}">
+      <div><div class="who">${esc(cliName(v))}</div><small>${esc(fmtDate(v.data))} · ${esc((v.itens||[]).map(i=>(v.legacy?'':num(i.qtd)+'× ')+i.nome).join(', '))}</small>${v.obs?`<small>${esc(v.obs)}</small>`:''}</div>
+      <div class="tot">${brl(saleTotal(v))}${!v.legacy&&saleCost(v)?`<small>lucro ${brl(saleTotal(v)-saleCost(v))}</small>`:''}</div>
+      <div class="acts">
+        <button type="button" class="${v.pago?'paid':'unpaid'}" data-act="toggle">${v.pago?'Pago':'Marcar pago'}</button>
+        ${v.legacy?'':`<button type="button" class="ghost" data-act="editven">Editar</button>`}
+        <button type="button" class="ghost" data-act="delsale">Excluir</button>
+      </div></div>`).join('');
+}
+
+function restoreOpen(){$$('details[data-k]').forEach(d=>{if(openSet.has(d.dataset.k))d.open=true})}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(!k)return;e.target.open?openSet.add(k):openSet.delete(k)},true);
+
+/* ---------- armazenamento ---------- */
+const LKEY='doceria-v2',OLDKEY='doceria-clientes-v1';
+function loadLocal(){try{
+  const s=JSON.parse(localStorage.getItem(LKEY)||'null');
+  if(s){for(const k in data)data[k]=new Map((s[k]||[]).map(x=>[x.id,x]))}
+  else{const a=JSON.parse(localStorage.getItem(OLDKEY)||'[]');data.clientes=new Map(a.map(c=>[c.id,c]))}
+}catch(e){}}
+function saveLocal(){try{const o={};for(const k in data)o[k]=[...data[k].values()];localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}}
+async function save(col,obj){
+  data[col].set(obj.id,obj);render();
+  if(live){try{await db.doc(col+'/'+obj.id).set(obj)}catch(e){toast('Não consegui salvar. Tente de novo.')}}else saveLocal();
+}
+async function remove(col,id){
+  data[col].delete(id);render();
+  if(live){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Não consegui excluir. Tente de novo.')}}else saveLocal();
+}
+
+/* ---------- diálogos ---------- */
+$$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+function ask(msg){return new Promise(res=>{const d=$('#askDlg');$('#askMsg').textContent=msg;d.returnValue='';d.showModal();d.addEventListener('close',()=>res(d.returnValue==='yes'),{once:true})})}
+
+// cliente
+const cliDlg=$('#cliDlg'),cliForm=$('#cliForm');
+function openClient(c){
+  editCli=c?c.id:null;cliForm.reset();
+  $('#cliTitle').textContent=c?'Editar cliente':'Novo cliente';$('#delBtn').hidden=!c;
+  if(c){for(const k of['nome','tel','aniver','end','bairro','fav','origem','obs'])cliForm.elements[k].value=c[k]||'';
+    cliForm.querySelectorAll('[name=restr]').forEach(x=>x.checked=(c.restr||[]).includes(x.value))}
+  cliDlg.showModal();cliForm.elements.nome.focus();
+}
+cliForm.addEventListener('submit',e=>{
+  e.preventDefault();const f=cliForm.elements,nome=f.nome.value.trim();if(!nome){f.nome.focus();return}
+  const old=editCli?data.clientes.get(editCli):null;
+  const c={...(old||{}),id:old?old.id:uid(),nome,tel:f.tel.value.trim(),aniver:f.aniver.value,end:f.end.value.trim(),bairro:f.bairro.value.trim(),fav:f.fav.value.trim(),origem:f.origem.value,obs:f.obs.value.trim(),
+    restr:[...cliForm.querySelectorAll('[name=restr]:checked')].map(x=>x.value),pedidos:old?.pedidos||[],criado:old?.criado||today()};
+  save('clientes',c);cliDlg.close();toast(old?'Cliente atualizado':'Cliente cadastrado');
+});
+$('#delBtn').addEventListener('click',async()=>{
+  const c=data.clientes.get(editCli);if(!c)return;cliDlg.close();
+  if(await ask(`Excluir ${c.nome}? As vendas dessa pessoa continuam registradas como venda avulsa.`)){
+    for(const v of data.vendas.values())if(v.clienteId===c.id)save('vendas',{...v,clienteId:'',clienteNome:c.nome});
+    remove('clientes',c.id);toast('Cliente excluído')}
+});
+
+// receita
+const recDlg=$('#recDlg'),recForm=$('#recForm');
+function ingRow(i={}){return `<div class="irow"><input aria-label="Ingrediente" data-f="n" value="${esc(i.n||'')}" placeholder="Leite condensado"><input aria-label="Quantidade" data-f="q" value="${esc(i.q||'')}" placeholder="395 g"><input aria-label="Custo" data-f="c" inputmode="decimal" value="${esc(money(i.c))}" placeholder="7,50"><button type="button" class="x" aria-label="Remover ingrediente">✕</button></div>`}
+function readRec(){
+  const f=recForm.elements;
+  return{nome:f.nome.value.trim(),cat:f.cat.value,tempo:f.tempo.value.trim(),rend:parseNum(f.rend.value),unid:f.unid.value.trim()||'unidades',
+    ingr:$$('#ingRows .irow').map(r=>({n:r.querySelector('[data-f=n]').value.trim(),q:r.querySelector('[data-f=q]').value.trim(),c:parseNum(r.querySelector('[data-f=c]').value)})).filter(i=>i.n||i.c),
+    extra:parseNum(f.extra.value),preco:parseNum(f.preco.value),preparo:f.preparo.value.trim()};
+}
+function recCalc(){
+  const r=readRec(),c=recCost(r),p=recProfit(r),u=unitShort(r);
+  $('#recCalc').innerHTML=`<div>Custo total<b>${brl(c.total)}</b></div><div>Custo por ${esc(u)}<b>${brl(c.unit)}</b></div><div class="hl">Lucro por ${esc(u)}<b>${brl(p.lucro)}</b></div><div class="hl">Margem<b>${Math.round(p.margem)}%</b></div><div>Se vender tudo<b>${brl(r.rend*r.preco)}</b></div>`;
+}
+function openRecipe(r){
+  editRec=r?r.id:null;recForm.reset();
+  $('#recTitle').textContent=r?'Editar receita':'Nova receita';$('#delRec').hidden=!r;
+  const f=recForm.elements;
+  if(r){f.nome.value=r.nome||'';f.cat.value=r.cat||'Docinho';f.tempo.value=r.tempo||'';f.rend.value=money(r.rend);f.unid.value=r.unid||'';f.extra.value=money(r.extra);f.preco.value=money(r.preco);f.preparo.value=r.preparo||''}
+  $('#ingRows').innerHTML=(r&&r.ingr&&r.ingr.length?r.ingr:[{},{},{}]).map(ingRow).join('');
+  recCalc();recDlg.showModal();f.nome.focus();
+}
+recForm.addEventListener('input',recCalc);
+$('#addIng').addEventListener('click',()=>{$('#ingRows').insertAdjacentHTML('beforeend',ingRow());$('#ingRows .irow:last-child input').focus()});
+$('#ingRows').addEventListener('click',e=>{if(e.target.closest('.x')){e.target.closest('.irow').remove();recCalc()}});
+recForm.addEventListener('submit',e=>{
+  e.preventDefault();const r=readRec();
+  if(!r.nome){recForm.elements.nome.focus();return}
+  if(!(r.rend>0)){recForm.elements.rend.focus();toast('Diga quanto a receita rende');return}
+  if(!(r.preco>0)){recForm.elements.preco.focus();toast('Coloque o preço de venda');return}
+  const old=editRec?data.receitas.get(editRec):null;
+  save('receitas',{...(old||{}),...r,id:old?old.id:uid()});recDlg.close();toast(old?'Receita atualizada':'Receita salva');
+});
+$('#delRec').addEventListener('click',async()=>{
+  const r=data.receitas.get(editRec);if(!r)return;recDlg.close();
+  if(await ask(`Excluir a receita ${r.nome}? As vendas já feitas continuam registradas.`)){remove('receitas',r.id);toast('Receita excluída')}
+});
+
+// venda
+const venDlg=$('#venDlg'),venForm=$('#venForm');
+const recOpts=sel=>'<option value="">Escolha o doce</option>'+[...data.receitas.values()].sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')).map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>${esc(r.nome)} — ${brl(r.preco)}</option>`).join('');
+function itemRow(i={}){
+  const missing=i.rid&&!data.receitas.has(i.rid);
+  return `<div class="irow s" data-nome="${esc(i.nome||'')}" data-custo="${esc(i.custo||0)}"><select aria-label="Doce" data-f="rid">${missing?`<option value="${esc(i.rid)}" selected>${esc(i.nome)}</option>`:''}${recOpts(i.rid)}</select><input aria-label="Quantidade" data-f="qtd" inputmode="decimal" value="${esc(money(i.qtd)||'1')}"><input aria-label="Preço por unidade" data-f="preco" inputmode="decimal" value="${esc(money(i.preco))}"><button type="button" class="x" aria-label="Remover doce">✕</button></div>`;
+}
+function readItems(){
+  return $$('#venRows .irow').map(row=>{
+    const rid=row.querySelector('[data-f=rid]').value,r=data.receitas.get(rid);
+    return{rid,nome:r?r.nome:row.dataset.nome,qtd:parseNum(row.querySelector('[data-f=qtd]').value),preco:parseNum(row.querySelector('[data-f=preco]').value),custo:r?Math.round(recCost(r).unit*10000)/10000:Number(row.dataset.custo)||0};
+  }).filter(i=>i.rid&&i.qtd>0);
+}
+function venCalc(){
+  const it=readItems(),t=it.reduce((a,i)=>a+i.qtd*i.preco,0),c=it.reduce((a,i)=>a+i.qtd*i.custo,0);
+  $('#venCalc').innerHTML=`<div>Total da venda<b>${brl(t)}</b></div><div>Custo dos doces<b>${brl(c)}</b></div><div class="hl">Lucro<b>${brl(t-c)}</b></div>`;
+}
+function openSale(v,preset={}){
+  if(!data.receitas.size&&!v){toast('Cadastre uma receita primeiro');setTab('receitas');setTimeout(()=>openRecipe(null),150);return}
+  editVen=v?v.id:null;venForm.reset();
+  $('#venTitle').textContent=v?'Editar venda':'Nova venda';$('#delVen').hidden=!v;
+  const cid=v?v.clienteId:(preset.cli||'');
+  $('#venCli').innerHTML='<option value="">Venda avulsa (sem cadastro)</option>'+[...data.clientes.values()].sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.nome)}</option>`).join('');
+  venForm.elements.data.value=v?v.data:today();venForm.elements.pago.checked=!!(v&&v.pago);venForm.elements.obs.value=v?.obs||'';
+  const first=preset.rid?{rid:preset.rid,qtd:1,preco:data.receitas.get(preset.rid)?.preco}:{};
+  $('#venRows').innerHTML=(v?v.itens:[first]).map(itemRow).join('');
+  venCalc();venDlg.showModal();
+}
+$('#venRows').addEventListener('change',e=>{
+  if(e.target.dataset.f!=='rid')return;const r=data.receitas.get(e.target.value);
+  if(r){const row=e.target.closest('.irow');row.querySelector('[data-f=preco]').value=money(r.preco);row.dataset.nome=r.nome}venCalc();
+});
+venForm.addEventListener('input',venCalc);
+$('#venRows').addEventListener('click',e=>{if(e.target.closest('.x')){e.target.closest('.irow').remove();venCalc()}});
+$('#addItem').addEventListener('click',()=>{$('#venRows').insertAdjacentHTML('beforeend',itemRow());$('#venRows .irow:last-child select').focus()});
+venForm.addEventListener('submit',e=>{
+  e.preventDefault();const itens=readItems();
+  if(!itens.length){toast('Escolha pelo menos um doce e a quantidade');return}
+  const f=venForm.elements,cid=f.cli.value,old=editVen?data.vendas.get(editVen):null;
+  const v={...(old||{}),id:old?old.id:uid(),clienteId:cid,clienteNome:cid?data.clientes.get(cid)?.nome||'':'',data:f.data.value||today(),itens,pago:f.pago.checked,obs:f.obs.value.trim()};
+  v.total=saleTotal(v);
+  if(cid)openSet.add('c-'+cid);
+  save('vendas',v);venDlg.close();toast(old?'Venda atualizada':'Venda registrada');
+});
+$('#delVen').addEventListener('click',async()=>{const v=data.vendas.get(editVen);if(!v)return;venDlg.close();if(await ask('Excluir esta venda?')){remove('vendas',v.id);toast('Venda excluída')}});
+
+/* ---------- ações nas listas ---------- */
+async function saleAction(el,act){
+  const id=el.dataset.s,legacy=!!el.dataset.legacy;
+  if(legacy){
+    const c=data.clientes.get(el.dataset.c);if(!c)return;
+    if(act==='toggle')save('clientes',{...c,pedidos:c.pedidos.map(p=>p.id===id?{...p,pago:!p.pago}:p)});
+    if(act==='delsale'&&await ask('Excluir esta venda?'))save('clientes',{...c,pedidos:c.pedidos.filter(p=>p.id!==id)});
+    return;
+  }
+  const v=data.vendas.get(id);if(!v)return;
+  if(act==='toggle')save('vendas',{...v,pago:!v.pago});
+  if(act==='editven')openSale(v);
+  if(act==='delsale'&&await ask('Excluir esta venda?'))remove('vendas',id);
+}
+document.querySelector('main').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-act]');if(!btn)return;const act=btn.dataset.act;
+  const sale=btn.closest('[data-s]');if(sale){saleAction(sale,act);return}
+  const rc=btn.closest('[data-rid]');
+  if(rc){const r=data.receitas.get(rc.dataset.rid);if(!r)return;if(act==='editrec')openRecipe(r);if(act==='sellrec')openSale(null,{rid:r.id});return}
+  const card=btn.closest('.card[data-id]');if(!card)return;const c=data.clientes.get(card.dataset.id);if(!c)return;
+  if(act==='edit')openClient(c);
+  else if(act==='sell')openSale(null,{cli:c.id});
+  else if(act==='copy'){try{await navigator.clipboard.writeText(c.tel);toast('Telefone copiado')}catch(err){toast(c.tel)}}
+});
+
+/* ---------- abas e filtros ---------- */
+function setTab(t){
+  tab=t;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  for(const k of['clientes','receitas','vendas'])$('#v-'+k).hidden=k!==t;
+  try{localStorage.setItem('doceria-tab',t)}catch(e){}
+  render();
+}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$('#addBtn').addEventListener('click',()=>openClient(null));
+$('#addRec').addEventListener('click',()=>openRecipe(null));
+$('#addVen').addEventListener('click',()=>openSale(null));
+$('#q').addEventListener('input',render);$('#qr').addEventListener('input',render);$('#qv').addEventListener('input',render);
+$$('[data-f].chip').forEach(b=>b.addEventListener('click',()=>{cFilter=b.dataset.f;$$('[data-f].chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+$$('[data-v].chip').forEach(b=>b.addEventListener('click',()=>{vFilter=b.dataset.v;$$('[data-v].chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+
+/* ---------- início ---------- */
+const st=$('#status');
+loadLocal();
+let saved='clientes';try{saved=localStorage.getItem('doceria-tab')||'clientes'}catch(e){}
+setTab(['clientes','receitas','vendas'].includes(saved)?saved:'clientes');
+st.textContent='Carregando…';
+const timer=setTimeout(()=>{if(!live)st.textContent='Salvando só neste aparelho por enquanto.'},10000);
+(async()=>{
+  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);st.textContent='Salvando só neste aparelho (entre na sua conta Claude para sincronizar).';return}
+  const got=new Set();
+  for(const col of['clientes','receitas','vendas']){
+    db.collection(col).onSnapshot(snap=>{
+      data[col]=new Map(snap.docs.map(d=>{const x=d.data();return[x.id||d.id,{...x,id:x.id||d.id}]}));
+      got.add(col);
+      if(got.size===3){clearTimeout(timer);live=true;st.textContent='Salvo na nuvem · sincroniza entre seus aparelhos.'}
+      render();
+    },err=>{clearTimeout(timer);st.textContent='Sem conexão com a nuvem — salvando neste aparelho.'});
+  }
+})();
+}
+</script>
+</body>
+</html>
