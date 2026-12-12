@@ -34,7 +34,7 @@ header p{margin:4px 0 0;opacity:.92}
 .stat span{font-size:14px}
 .stat.due{background:var(--lemon);color:var(--choc)}
 .tabs{display:flex;gap:6px;margin-top:18px}
-.tab{flex:1;background:rgba(255,255,255,.18);color:#fff;border-radius:14px 14px 0 0;min-height:50px;font-family:Fredoka,sans-serif;font-weight:500;font-size:18px}
+.tab{flex:1;background:rgba(255,255,255,.18);color:#fff;border-radius:14px 14px 0 0;min-height:50px;font-family:Fredoka,sans-serif;font-weight:500;font-size:clamp(15px,4vw,18px);padding:0 4px}
 .tab[aria-selected=true]{background:var(--bg);color:var(--pink)}
 #status{font-size:13px;color:var(--mute);margin:10px 0 0}
 </style>
@@ -56,6 +56,7 @@ header p{margin:4px 0 0;opacity:.92}
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" type="button" data-tab="clientes" aria-selected="true">Clientes</button>
       <button class="tab" role="tab" type="button" data-tab="receitas" aria-selected="false">Receitas</button>
+      <button class="tab" role="tab" type="button" data-tab="estoque" aria-selected="false">Estoque</button>
       <button class="tab" role="tab" type="button" data-tab="vendas" aria-selected="false">Vendas</button>
     </div>
   </div>
@@ -146,6 +147,29 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 .sale .acts button{min-height:38px;font-size:14px}
 #venList{display:grid;gap:10px;padding-bottom:40px}
 </style>
+<style>
+.stk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.stk .big{font-family:Fredoka,sans-serif;font-size:44px;line-height:1;text-align:right}
+.stk .big small{display:block;font-family:Nunito,sans-serif;font-size:13px;color:var(--mute)}
+.card.low{border-color:var(--lemon)}
+.card.out{border-color:var(--pink)}
+.badge.out{background:var(--pink);color:#fff}
+.step{display:flex;gap:6px}
+.step button{min-width:52px;font-size:20px;padding:0}
+.warn{grid-column:1/-1;background:var(--pink);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700}
+</style>
+  <section id="v-estoque" hidden>
+    <div class="bar">
+      <input id="qe" type="search" placeholder="Buscar produto" aria-label="Buscar no estoque">
+    </div>
+    <div class="chips" role="group" aria-label="Filtros de estoque">
+      <button class="chip" type="button" data-e="todos" aria-pressed="true">Todos</button>
+      <button class="chip" type="button" data-e="baixo" aria-pressed="false">Acabando ou em falta</button>
+    </div>
+    <div class="sum" id="estSum"></div>
+    <div class="grid" id="estList"></div>
+  </section>
+
   <section id="v-vendas" hidden>
     <div class="bar">
       <input id="qv" type="search" placeholder="Buscar cliente ou doce" aria-label="Buscar vendas">
@@ -267,6 +291,25 @@ label input,label select,label textarea,.irow input,.irow select{border:2px soli
   </form>
 </dialog>
 
+<dialog id="estDlg">
+  <form id="estForm" method="dialog">
+    <h2>Estoque</h2>
+    <p id="estWho" style="margin:-6px 0 0;color:var(--mute)"></p>
+    <div class="calc" style="grid-template-columns:minmax(0,1fr) auto;align-items:end">
+      <label style="color:var(--ink)">Produzi agora<input name="prod" inputmode="decimal"></label>
+      <button type="button" class="pinkbtn" id="estAdd">Somar ao estoque</button>
+    </div>
+    <div class="two">
+      <label>Quantidade em estoque (contagem)<input name="qtd" inputmode="decimal"></label>
+      <label>Avisar quando ficar com<input name="min" inputmode="decimal" placeholder="10"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="ghost" data-close>Fechar</button>
+      <button type="submit" class="primary">Salvar contagem</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="cobDlg">
   <form id="cobForm" method="dialog">
     <h2>Cobrar cliente</h2>
@@ -359,7 +402,62 @@ function renderStats(){
   const cs=[...data.clientes.values()];
   $('#sTotal').textContent=cs.length;$('#sBday').textContent=cs.filter(bdayMonth).length;
 }
-function render(){renderStats();if(tab==='clientes')renderClients();else if(tab==='receitas')renderRecipes();else renderSales()}
+function render(){renderStats();if(tab==='clientes')renderClients();else if(tab==='receitas')renderRecipes();else if(tab==='estoque')renderStock();else renderSales()}
+
+/* ---------- estoque ---------- */
+const stockOf=r=>Number(r.estoque)||0;
+function stockState(r){const q=stockOf(r),m=Number(r.minimo)||0;return q<=0?'out':(m&&q<=m?'low':'ok')}
+let eFilter='todos';
+function renderStock(){
+  const all=[...data.receitas.values()],q=$('#qe').value.trim().toLowerCase();
+  const val=all.reduce((a,r)=>a+Math.max(0,stockOf(r))*(Number(r.preco)||0),0),cost=all.reduce((a,r)=>a+Math.max(0,stockOf(r))*recCost(r).unit,0);
+  const bad=all.filter(r=>stockState(r)!=='ok').length;
+  $('#estSum').innerHTML=`<div>Doces prontos<b>${esc(num(all.reduce((a,r)=>a+Math.max(0,stockOf(r)),0)))}</b></div><div>Vale na venda<b>${brl(val)}</b></div><div>Custo do estoque<b>${brl(cost)}</b></div><div>Acabando ou em falta<b style="color:${bad?'var(--pink)':'inherit'}">${bad}</b></div>`;
+  const list=all.filter(r=>(eFilter==='todos'||stockState(r)!=='ok')&&(!q||String(r.nome).toLowerCase().includes(q)))
+    .sort((a,b)=>({out:0,low:1,ok:2}[stockState(a)]-{out:0,low:1,ok:2}[stockState(b)])||String(a.nome).localeCompare(String(b.nome),'pt-BR'));
+  if(!list.length){
+    $('#estList').innerHTML=all.length?`<div class="empty"><h3>${eFilter==='baixo'?'Tudo em dia':'Nenhum produto encontrado'}</h3>${eFilter==='baixo'?'Nenhum doce acabando.':'Tente outra busca.'}</div>`
+      :`<div class="empty"><h3>Nenhum produto ainda</h3>Cada receita cadastrada vira um produto aqui. Comece pela aba <b>Receitas</b>.</div>`;
+    return;
+  }
+  $('#estList').innerHTML=list.map(r=>{
+    const s=stockState(r),u=unitShort(r);
+    return `<article class="card ${s==='ok'?'':s}" data-rid="${esc(r.id)}">
+      <div class="stk">
+        <div><h3>${esc(r.nome)}</h3>
+          <div class="meta" style="margin-top:6px">${s==='out'?'<span><span class="badge out">Em falta</span></span>':s==='low'?'<span><span class="badge due">Acabando</span></span>':''}
+          <span>${brl(r.preco)}/${esc(u)} · lote rende ${esc(num(r.rend))}</span>
+          ${r.minimo?`<span>Aviso com ${esc(num(r.minimo))} ou menos</span>`:''}
+          ${r.ultProd?`<span>Última produção: ${esc(fmtDate(r.ultProd))}</span>`:''}</div></div>
+        <div class="big">${esc(num(stockOf(r)))}<small>${esc(r.unid&&!/^\d+$/.test(r.unid)?r.unid:'unidades')}</small></div>
+      </div>
+      <div class="acts">
+        <div class="step"><button type="button" class="ghost" data-act="minus" aria-label="Tirar 1">−</button><button type="button" class="ghost" data-act="plus" aria-label="Somar 1">+</button></div>
+        <button type="button" class="pinkbtn" data-act="lote">+ Lote (${esc(num(r.rend))})</button>
+        <button type="button" class="ghost" data-act="estoque">Ajustar</button>
+      </div>
+    </article>`}).join('');
+}
+function setStock(r,qtd,extra={}){save('receitas',{...r,...extra,estoque:Math.round(qtd*100)/100})}
+// aplica variações de estoque {rid: delta}
+function moveStock(diff){for(const rid in diff){if(!diff[rid])continue;const r=data.receitas.get(rid);if(r)setStock(r,stockOf(r)+diff[rid])}}
+function itemsDiff(oldItems,newItems){const d={};for(const i of oldItems||[])if(i.rid)d[i.rid]=(d[i.rid]||0)+(Number(i.qtd)||0);for(const i of newItems||[])if(i.rid)d[i.rid]=(d[i.rid]||0)-(Number(i.qtd)||0);return d}
+const estDlg=$('#estDlg'),estForm=$('#estForm');let estRec=null;
+function openStock(r){
+  estRec=r.id;const f=estForm.elements;
+  $('#estWho').textContent=`${r.nome} · agora: ${num(stockOf(r))}`;
+  f.prod.value=money(r.rend);f.qtd.value=money(stockOf(r))||'0';f.min.value=money(r.minimo);
+  estDlg.showModal();
+}
+$('#estAdd').addEventListener('click',()=>{
+  const r=data.receitas.get(estRec),n=parseNum(estForm.elements.prod.value);if(!r)return;
+  if(!(n>0)){estForm.elements.prod.focus();return}
+  setStock(r,stockOf(r)+n,{ultProd:today(),minimo:parseNum(estForm.elements.min.value)});estDlg.close();toast(`+${num(n)} ${r.nome} no estoque`);
+});
+estForm.addEventListener('submit',e=>{
+  e.preventDefault();const r=data.receitas.get(estRec);if(!r)return;
+  setStock(r,parseNum(estForm.elements.qtd.value),{minimo:parseNum(estForm.elements.min.value)});estDlg.close();toast('Estoque atualizado');
+});
 
 function saleLine(v){
   const items=(v.itens||[]).map(i=>(v.legacy?'':num(i.qtd)+'× ')+i.nome).join(', ');
@@ -425,7 +523,7 @@ function renderRecipes(){
     return `<article class="card" data-rid="${esc(r.id)}">
       <h3><span>${esc(r.nome)}</span><span class="badge pk">${brl(r.preco)}/${esc(unitShort(r))}</span></h3>
       <div class="meta"><span>${esc(r.cat||'')}${r.cat?' · ':''}rende ${esc(num(r.rend))} ${esc(r.unid||'unidades')}${r.tempo?' · '+esc(r.tempo):''}</span>
-        ${sm?`<span>Vendidos este mês: <b style="color:var(--ink)">${esc(num(sm))}</b></span>`:''}</div>
+        <span>Em estoque: <b style="color:${stockState(r)==='ok'?'var(--ink)':'var(--pink)'}">${esc(num(stockOf(r)))}</b>${sm?` · vendidos este mês: <b style="color:var(--ink)">${esc(num(sm))}</b>`:''}</span></div>
       <div class="nums">
         <div>Custo da receita<b>${brl(c.total)}</b></div>
         <div>Custo por ${esc(unitShort(r))}<b>${brl(c.unit)}</b></div>
@@ -442,7 +540,7 @@ function renderRecipes(){
     </article>`}).join('');
   restoreOpen();
 }
-function unitShort(r){const u=String(r.unid||'unidades').trim().toLowerCase();return({unidades:'un.',unidade:'un.',fatias:'fatia',potes:'pote',caixas:'caixa'})[u]||u}
+function unitShort(r){let u=String(r.unid||'unidades').trim().toLowerCase();if(/^[\d.,\s]*$/.test(u))u='unidades';return({unidades:'un.',unidade:'un.',fatias:'fatia',potes:'pote',caixas:'caixa'})[u]||u}
 
 function renderSales(){
   const m=thisMonth(),q=$('#qv').value.trim().toLowerCase();
@@ -574,7 +672,11 @@ function readItems(){
 }
 function venCalc(){
   const it=readItems(),t=it.reduce((a,i)=>a+i.qtd*i.preco,0),c=it.reduce((a,i)=>a+i.qtd*i.custo,0);
-  $('#venCalc').innerHTML=`<div>Total da venda<b>${brl(t)}</b></div><div>Custo dos doces<b>${brl(c)}</b></div><div class="hl">Lucro<b>${brl(t-c)}</b></div>`;
+  const old=editVen?data.vendas.get(editVen):null,back=old&&old.baixa?old.itens:[];
+  const need={};for(const i of it)need[i.rid]=(need[i.rid]||0)+i.qtd;
+  const warns=Object.keys(need).map(rid=>{const r=data.receitas.get(rid);if(!r)return'';const has=stockOf(r)+back.filter(i=>i.rid===rid).reduce((a,i)=>a+(Number(i.qtd)||0),0);return need[rid]>has?`${r.nome}: só tem ${num(Math.max(0,has))} no estoque`:''}).filter(Boolean);
+  $('#venCalc').innerHTML=`<div>Total da venda<b>${brl(t)}</b></div><div>Custo dos doces<b>${brl(c)}</b></div><div class="hl">Lucro<b>${brl(t-c)}</b></div>`
+    +(warns.length?`<div class="warn">${warns.map(esc).join('<br>')}. Dá para salvar mesmo assim, o estoque fica negativo.</div>`:'');
 }
 function openSale(v,preset={}){
   if(!data.receitas.size&&!v){toast('Cadastre uma receita primeiro');setTab('receitas');setTimeout(()=>openRecipe(null),150);return}
@@ -599,11 +701,12 @@ venForm.addEventListener('submit',e=>{
   if(!itens.length){toast('Escolha pelo menos um doce e a quantidade');return}
   const f=venForm.elements,cid=f.cli.value,old=editVen?data.vendas.get(editVen):null;
   const v={...(old||{}),id:old?old.id:uid(),clienteId:cid,clienteNome:cid?data.clientes.get(cid)?.nome||'':'',data:f.data.value||today(),itens,pago:f.pago.checked,obs:f.obs.value.trim()};
-  v.total=saleTotal(v);
+  v.total=saleTotal(v);v.baixa=true;
   if(cid)openSet.add('c-'+cid);
+  moveStock(itemsDiff(old&&old.baixa?old.itens:[],itens));
   save('vendas',v);venDlg.close();toast(old?'Venda atualizada':'Venda registrada');
 });
-$('#delVen').addEventListener('click',async()=>{const v=data.vendas.get(editVen);if(!v)return;venDlg.close();if(await ask('Excluir esta venda?')){remove('vendas',v.id);toast('Venda excluída')}});
+$('#delVen').addEventListener('click',async()=>{const v=data.vendas.get(editVen);if(!v)return;venDlg.close();if(await ask('Excluir esta venda? Os doces voltam para o estoque.')){if(v.baixa)moveStock(itemsDiff(v.itens,[]));remove('vendas',v.id);toast('Venda excluída')}});
 
 /* ---------- cobrança ---------- */
 let config={pix:'',assin:''};
@@ -654,13 +757,16 @@ async function saleAction(el,act){
   const v=data.vendas.get(id);if(!v)return;
   if(act==='toggle')save('vendas',{...v,pago:!v.pago});
   if(act==='editven')openSale(v);
-  if(act==='delsale'&&await ask('Excluir esta venda?'))remove('vendas',id);
+  if(act==='delsale'&&await ask('Excluir esta venda? Os doces voltam para o estoque.')){if(v.baixa)moveStock(itemsDiff(v.itens,[]));remove('vendas',id)}
 }
 document.querySelector('main').addEventListener('click',async e=>{
   const btn=e.target.closest('[data-act]');if(!btn)return;const act=btn.dataset.act;
   const sale=btn.closest('[data-s]');if(sale){saleAction(sale,act);return}
   const rc=btn.closest('[data-rid]');
-  if(rc){const r=data.receitas.get(rc.dataset.rid);if(!r)return;if(act==='editrec')openRecipe(r);if(act==='sellrec')openSale(null,{rid:r.id});return}
+  if(rc){const r=data.receitas.get(rc.dataset.rid);if(!r)return;if(act==='editrec')openRecipe(r);if(act==='sellrec')openSale(null,{rid:r.id});
+    if(act==='plus')setStock(r,stockOf(r)+1);if(act==='minus')setStock(r,stockOf(r)-1);
+    if(act==='lote'){setStock(r,stockOf(r)+(Number(r.rend)||0),{ultProd:today()});toast(`+${num(r.rend)} ${r.nome} no estoque`)}
+    if(act==='estoque')openStock(r);return}
   const card=btn.closest('.card[data-id]');if(!card)return;const c=data.clientes.get(card.dataset.id);if(!c)return;
   if(act==='edit')openClient(c);
   else if(act==='cobrar')openCob(c);
@@ -671,7 +777,7 @@ document.querySelector('main').addEventListener('click',async e=>{
 /* ---------- abas e filtros ---------- */
 function setTab(t){
   tab=t;$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
-  for(const k of['clientes','receitas','vendas'])$('#v-'+k).hidden=k!==t;
+  for(const k of['clientes','receitas','estoque','vendas'])$('#v-'+k).hidden=k!==t;
   try{localStorage.setItem('doceria-tab',t)}catch(e){}
   render();
 }
@@ -679,7 +785,8 @@ $$('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 $('#addBtn').addEventListener('click',()=>openClient(null));
 $('#addRec').addEventListener('click',()=>openRecipe(null));
 $('#addVen').addEventListener('click',()=>openSale(null));
-$('#q').addEventListener('input',render);$('#qr').addEventListener('input',render);$('#qv').addEventListener('input',render);
+$('#q').addEventListener('input',render);$('#qr').addEventListener('input',render);$('#qv').addEventListener('input',render);$('#qe').addEventListener('input',render);
+$$('[data-e].chip').forEach(b=>b.addEventListener('click',()=>{eFilter=b.dataset.e;$$('[data-e].chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 $$('[data-f].chip').forEach(b=>b.addEventListener('click',()=>{cFilter=b.dataset.f;$$('[data-f].chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 $$('[data-v].chip').forEach(b=>b.addEventListener('click',()=>{vFilter=b.dataset.v;$$('[data-v].chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 
@@ -687,7 +794,7 @@ $$('[data-v].chip').forEach(b=>b.addEventListener('click',()=>{vFilter=b.dataset
 const st=$('#status');
 loadLocal();
 let saved='clientes';try{saved=localStorage.getItem('doceria-tab')||'clientes'}catch(e){}
-setTab(['clientes','receitas','vendas'].includes(saved)?saved:'clientes');
+setTab(['clientes','receitas','estoque','vendas'].includes(saved)?saved:'clientes');
 st.textContent='Carregando…';
 const timer=setTimeout(()=>{if(!live)st.textContent='Salvando só neste aparelho por enquanto.'},10000);
 (async()=>{
