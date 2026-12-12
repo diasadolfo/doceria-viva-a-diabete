@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doceria Viva a Diabete</title>
-<meta name="claude:search" content="Aplicativo para quem vende doces: cadastro de clientes, cadastro de receitas com ingredientes, custo, rendimento e preço de venda, e registro de vendas dos doces de cada receita com total, lucro e o que está a receber. Visual rosa morango com chocolate, abas de clientes, receitas e vendas, parecido com um caderno de confeitaria ou CRM simples.">
+<meta name="claude:search" content="Aplicativo para quem vende doces: cadastro de clientes, cadastro de receitas com ingredientes, custo, rendimento e preço de venda, e registro de vendas dos doces de cada receita com total, lucro e o que está a receber, e cobrança do saldo pelo WhatsApp com mensagem pronta e chave Pix. Visual rosa morango com chocolate, abas de clientes, receitas e vendas, parecido com um caderno de confeitaria ou CRM simples.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -267,6 +267,29 @@ label input,label select,label textarea,.irow input,.irow select{border:2px soli
   </form>
 </dialog>
 
+<dialog id="cobDlg">
+  <form id="cobForm" method="dialog">
+    <h2>Cobrar cliente</h2>
+    <p id="cobWho" style="margin:-6px 0 0;color:var(--mute)"></p>
+    <div class="two">
+      <label>Chave Pix<input name="pix" placeholder="celular, e-mail ou CPF"></label>
+      <label>Assinatura<input name="assin" placeholder="Ana — Doceria Viva a Diabete"></label>
+    </div>
+    <label>Mensagem (pode editar)<textarea name="msg" rows="9"></textarea></label>
+    <p id="cobNoTel" style="margin:0;font-size:14px;color:var(--mute)" hidden>Este cliente não tem telefone cadastrado. Copie a mensagem e envie por onde preferir.</p>
+    <div class="row">
+      <button type="button" class="ghost" data-close>Fechar</button>
+      <button type="button" class="ghost" id="cobCopy">Copiar mensagem</button>
+      <a id="cobWa" class="wa" href="#" target="_blank" rel="noopener">Abrir no WhatsApp</a>
+    </div>
+  </form>
+</dialog>
+<style>
+.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#1f9d55;color:#fff;font-weight:700;text-decoration:none}
+.wa:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.cob{background:#1f9d55;color:#fff}
+</style>
+
 <dialog id="askDlg">
   <form method="dialog" style="gap:16px">
     <h2 style="font-size:24px">Tem certeza?</h2>
@@ -376,6 +399,7 @@ function renderClients(){
         ${sales.length?sales.map(saleLine).join(''):'<p style="margin:6px 0;color:var(--mute);font-size:15px">Nenhuma compra registrada.</p>'}
       </details>
       <div class="acts">
+        ${d>0?`<button type="button" class="cob" data-act="cobrar">Cobrar ${brl(d)}</button>`:''}
         <button type="button" class="primary" data-act="sell">+ Venda</button>
         <button type="button" class="ghost" data-act="edit">Editar</button>
         ${c.tel?`<button type="button" class="ghost" data-act="copy">Copiar telefone</button>`:''}
@@ -443,6 +467,7 @@ function renderSales(){
       <div class="tot">${brl(saleTotal(v))}${!v.legacy&&saleCost(v)?`<small>lucro ${brl(saleTotal(v)-saleCost(v))}</small>`:''}</div>
       <div class="acts">
         <button type="button" class="${v.pago?'paid':'unpaid'}" data-act="toggle">${v.pago?'Pago':'Marcar pago'}</button>
+        ${!v.pago&&v.clienteId&&data.clientes.has(v.clienteId)?`<button type="button" class="cob" data-act="cobrar">Cobrar</button>`:''}
         ${v.legacy?'':`<button type="button" class="ghost" data-act="editven">Editar</button>`}
         <button type="button" class="ghost" data-act="delsale">Excluir</button>
       </div></div>`).join('');
@@ -580,9 +605,46 @@ venForm.addEventListener('submit',e=>{
 });
 $('#delVen').addEventListener('click',async()=>{const v=data.vendas.get(editVen);if(!v)return;venDlg.close();if(await ask('Excluir esta venda?')){remove('vendas',v.id);toast('Venda excluída')}});
 
+/* ---------- cobrança ---------- */
+let config={pix:'',assin:''};
+try{config={...config,...JSON.parse(localStorage.getItem('doceria-config')||'{}')}}catch(e){}
+const cobDlg=$('#cobDlg'),cobForm=$('#cobForm');let cobCli=null;
+function cobText(c){
+  const open=salesOf(c.id).filter(v=>!v.pago).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
+  const total=open.reduce((a,v)=>a+saleTotal(v),0);
+  const first=String(c.nome).trim().split(/\s+/)[0];
+  const lines=open.map(v=>`• ${fmtDate(v.data).slice(0,5)} — ${(v.itens||[]).map(i=>(v.legacy?'':num(i.qtd)+'× ')+i.nome).join(', ')} — ${brl(saleTotal(v))}`);
+  const f=cobForm.elements,pix=f.pix.value.trim(),assin=f.assin.value.trim();
+  return `Olá, ${first}! Tudo bem? 😊\n\nPassando para lembrar do seu saldo em aberto na Doceria Viva a Diabete:\n\n${lines.join('\n')}\n\n*Total a pagar: ${brl(total)}*`
+    +(pix?`\n\nPode pagar pelo Pix: ${pix}`:'')
+    +`\n\nQualquer dúvida, é só chamar. Obrigada pela preferência!`
+    +(assin?`\n${assin}`:'');
+}
+function cobLink(){
+  const c=data.clientes.get(cobCli),wa=c&&waLink(c.tel),a=$('#cobWa');
+  a.hidden=!wa;$('#cobNoTel').hidden=!!wa;
+  if(wa)a.href=wa+'?text='+encodeURIComponent(cobForm.elements.msg.value);
+}
+function openCob(c){
+  cobCli=c.id;const f=cobForm.elements;
+  f.pix.value=config.pix||'';f.assin.value=config.assin||'';
+  $('#cobWho').textContent=`${c.nome} · deve ${brl(due(c))}${c.tel?' · '+c.tel:''}`;
+  f.msg.value=cobText(c);cobLink();cobDlg.showModal();
+}
+cobForm.elements.msg.addEventListener('input',cobLink);
+for(const k of['pix','assin'])cobForm.elements[k].addEventListener('input',()=>{const c=data.clientes.get(cobCli);if(c){cobForm.elements.msg.value=cobText(c);cobLink()}});
+for(const k of['pix','assin'])cobForm.elements[k].addEventListener('change',()=>{
+  config={pix:cobForm.elements.pix.value.trim(),assin:cobForm.elements.assin.value.trim()};
+  try{localStorage.setItem('doceria-config',JSON.stringify(config))}catch(e){}
+  if(live&&!denied)db.doc('config/geral').set(config).catch(()=>{});
+});
+$('#cobCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cobForm.elements.msg.value);toast('Mensagem copiada')}catch(e){cobForm.elements.msg.select();toast('Selecionei o texto: copie e cole')}});
+$('#cobWa').addEventListener('click',()=>setTimeout(()=>{cobDlg.close();toast('Depois que o cliente pagar, toque em "Marcar pago"')},300));
+
 /* ---------- ações nas listas ---------- */
 async function saleAction(el,act){
   const id=el.dataset.s,legacy=!!el.dataset.legacy;
+  if(act==='cobrar'){const c=data.clientes.get(el.dataset.c);if(c)openCob(c);return}
   if(legacy){
     const c=data.clientes.get(el.dataset.c);if(!c)return;
     if(act==='toggle')save('clientes',{...c,pedidos:c.pedidos.map(p=>p.id===id?{...p,pago:!p.pago}:p)});
@@ -601,6 +663,7 @@ document.querySelector('main').addEventListener('click',async e=>{
   if(rc){const r=data.receitas.get(rc.dataset.rid);if(!r)return;if(act==='editrec')openRecipe(r);if(act==='sellrec')openSale(null,{rid:r.id});return}
   const card=btn.closest('.card[data-id]');if(!card)return;const c=data.clientes.get(card.dataset.id);if(!c)return;
   if(act==='edit')openClient(c);
+  else if(act==='cobrar')openCob(c);
   else if(act==='sell')openSale(null,{cli:c.id});
   else if(act==='copy'){try{await navigator.clipboard.writeText(c.tel);toast('Telefone copiado')}catch(err){toast(c.tel)}}
 });
@@ -630,6 +693,7 @@ const timer=setTimeout(()=>{if(!live)st.textContent='Salvando só neste aparelho
 (async()=>{
   try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
   if(!db){clearTimeout(timer);st.textContent='Salvando só neste aparelho (entre na sua conta Claude para sincronizar).';return}
+  db.doc('config/geral').onSnapshot(s=>{if(s.exists)config={...config,...s.data()}},()=>{});
   const got=new Set();
   for(const col of['clientes','receitas','vendas']){
     db.collection(col).onSnapshot(snap=>{
