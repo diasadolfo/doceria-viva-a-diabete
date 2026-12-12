@@ -299,7 +299,7 @@ const money=n=>n?String(n).replace('.',','):'';
 
 const data={clientes:new Map(),receitas:new Map(),vendas:new Map()};
 let tab='clientes',cFilter='todos',vFilter='mes';
-let db=null,live=false;
+let db=null,live=false,denied=false;
 let editCli=null,editRec=null,editVen=null;
 const openSet=new Set();
 
@@ -460,10 +460,12 @@ function loadLocal(){try{
 }catch(e){}}
 function saveLocal(){try{const o={};for(const k in data)o[k]=[...data[k].values()];localStorage.setItem(LKEY,JSON.stringify(o))}catch(e){}}
 async function save(col,obj){
+  if(denied){toast('Sem acesso: peça para ser Editor');return}
   data[col].set(obj.id,obj);render();
   if(live){try{await db.doc(col+'/'+obj.id).set(obj)}catch(e){toast('Não consegui salvar. Tente de novo.')}}else saveLocal();
 }
 async function remove(col,id){
+  if(denied){toast('Sem acesso: peça para ser Editor');return}
   data[col].delete(id);render();
   if(live){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Não consegui excluir. Tente de novo.')}}else saveLocal();
 }
@@ -635,7 +637,15 @@ const timer=setTimeout(()=>{if(!live)st.textContent='Salvando só neste aparelho
       got.add(col);
       if(got.size===3){clearTimeout(timer);live=true;st.textContent='Salvo na nuvem · sincroniza entre seus aparelhos.'}
       render();
-    },err=>{clearTimeout(timer);st.textContent='Sem conexão com a nuvem — salvando neste aparelho.'});
+    },err=>{
+      clearTimeout(timer);
+      const code=String(err&&(err.code||err.message)||'').toLowerCase();
+      if(/perm|denied|grant|access|forbidden/.test(code)){
+        denied=true;for(const k in data)data[k]=new Map();render();
+        st.innerHTML='<b style="color:var(--pink)">Você não tem acesso aos dados desta doceria.</b> Peça para a dona do app compartilhar com você como <b>Editor</b>.';
+        $$('#addBtn,#addRec,#addVen').forEach(b=>b.hidden=true);
+      }else st.textContent='Sem conexão com a nuvem — salvando neste aparelho.';
+    });
   }
 })();
 }
