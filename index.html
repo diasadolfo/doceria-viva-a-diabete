@@ -721,8 +721,11 @@ function cobText(c){
   return `Olá, ${first}! Tudo bem? 😊\n\nPassando para lembrar do seu saldo em aberto na Doceria Viva a Diabete:\n\n${lines.join('\n')}\n\n*Total a pagar: ${brl(total)}*`
     +(pix?`\n\nPode pagar pelo Pix: ${pix}`:'')
     +`\n\nQualquer dúvida, é só chamar. Obrigada pela preferência!`
-    +(assin?`\n${assin}`:'');
+    +(assin?`\n${assin}`:'')
+    +RODAPE;
 }
+// rodapé fixo das cobranças: fábrica de app DTEC
+const RODAPE=`\n\n───────────────\n⚙️ *DTEC* · Fábrica de Apps\nApp feito pela DTEC. Quer um app para o seu negócio?\nhttps://wa.me/5517992306174`;
 function cobLink(){
   const c=data.clientes.get(cobCli),wa=c&&waLink(c.tel),a=$('#cobWa');
   a.hidden=!wa;$('#cobNoTel').hidden=!!wa;
