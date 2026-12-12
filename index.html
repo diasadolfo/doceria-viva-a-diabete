@@ -187,6 +187,21 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 </main>
 
 <style>
+footer{background:var(--choc);color:#fbe9ee;padding:22px 0 calc(22px + env(safe-area-inset-bottom))}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+footer b{font-family:Fredoka,sans-serif;font-size:22px;font-weight:600;color:var(--lemon)}
+footer p{margin:2px 0 0;font-size:15px}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--lemon);color:var(--choc);font-weight:700;text-decoration:none}
+footer a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<footer>
+  <div class="wrap">
+    <div><b>⚙️ DTEC · Fábrica de Apps</b><p>App feito pela DTEC. Quer um app para o seu negócio?</p></div>
+    <a href="https://wa.me/5517992306174" target="_blank" rel="noopener">Falar no WhatsApp · (17) 99230-6174</a>
+  </div>
+</footer>
+
+<style>
 dialog{border:0;border-radius:20px;padding:0;width:min(600px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(40,15,20,.55)}
 dialog form{padding:20px;display:grid;gap:12px}
